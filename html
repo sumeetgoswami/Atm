@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Bank ATM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS STYLES (Making it look like a website) --- */
+        :root {
+            --primary-color: #0056b3; /* Deep Blue */
+            --secondary-color: #00a8e8; /* Light Blue */
+            --accent-color: #ffc107;    /* Amber for highlights */
+            --bg-gradient: linear-gradient(135deg, #f0f7ff 0%, #cce7ff 100%);
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-gradient);
+        }
+
+        /* The main container acting as the "ATM Screen" */
+        .atm-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #555;
+            font-weight: 400;
+            margin-bottom: 30px;
+        }
+
+        /* Utility class to hide screens */
+        .hidden {
+            display: none;
+        }
+
+        /* --- Form Elements --- */
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        input[type="password"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="password"]:focus {
+            border-color: var(--secondary-color);
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-main:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 86, 179, 0.3);
+        }
+
+        /* --- Dashboard Specific Styles --- */
+        .balance-container {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .balance-amount {
+            font-size: 32px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn-menu {
+            padding: 20px;
+            font-size: 16px;
+            color: var(--primary-color);
+            background: white;
+            border: 2px solid var(--secondary-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-menu:hover {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-exit {
+            grid-column: span 2;
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+        .btn-exit:hover {
+            background: #dc3545;
+            color: white;
+        }
+        
+        /* Error message style */
+        #error-msg {
+            color: #dc3545;
+            margin-bottom: 15px;
+            height: 20px; /* reserve space */
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="atm-card">
+        <div id="login-screen">
+            <h1>Welcome Back</h1>
+            <h2>Please enter your PIN to continue</h2>
+            
+            <div id="error-msg"></div>
+
+            <div class="input-group">
+                <input type="password" id="pinInput" placeholder="****" maxlength="4">
+            </div>
+            <button class="btn-main" onclick="attemptLogin()">Enter Safe Mode</button>
+        </div>
+
+
+        <div id="dashboard-screen" class="hidden">
+            <h1>Account Dashboard</h1>
+            
+            <div class="balance-container">
+                <p>Available Balance</p>
+                <div class="balance-amount">$<span id="balanceDisplay">1100.00</span></div>
+            </div>
+
+            <div class="menu-grid">
+                <button class="btn-menu" onclick="checkBalanceMsg()">Check Balance</button>
+                <button class="btn-menu" onclick="handleWithdraw()">Withdraw</button>
+                <button class="btn-menu" onclick="handleDeposit()">Deposit</button>
+                <button class="btn-menu btn-exit" onclick="logout()">Exit</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- State Variables (Matching your Java code) ---
+        let balance = 1100.00;
+        const CORRECT_PIN = 123;
+
+        // --- DOM Elements references ---
+        const loginScreen = document.getElementById('login-screen');
+        const dashboardScreen = document.getElementById('dashboard-screen');
+        const pinInput = document.getElementById('pinInput');
+        const balanceSpan = document.getElementById('balanceDisplay');
+        const errorMsg = document.getElementById('error-msg');
+
+        // --- Helper Function to Switch Screens ---
+        function showDashboard() {
+            loginScreen.classList.add('hidden');
+            dashboardScreen.classList.remove('hidden');
+            updateBalanceUI();
+        }
+
+        function showLogin() {
+            dashboardScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+            pinInput.value = '';
+            errorMsg.innerText = '';
+        }
+
+        // --- Helper to update balance text ---
+        function updateBalanceUI() {
+            // .toFixed(2) ensures it always shows 2 decimal places like money
+            balanceSpan.innerText = balance.toFixed(2);
+        }
+
+
+        // --- Core Logic Functions ---
+
+        function attemptLogin() {
+            const enteredPin = parseInt(pinInput.value);
+            
+            if (enteredPin === CORRECT_PIN) {
+                showDashboard();
+            } else {
+                errorMsg.innerText = "Wrong PIN entered. Try again.";
+                pinInput.value = '';
+                // Shake animation effect (optional bit of polish)
+                loginScreen.style.transform = 'translateX(10px)';
+                setTimeout(() => { loginScreen.style.transform = 'translateX(-10px)'; }, 100);
+                setTimeout(() => { loginScreen.style.transform = 'translateX(0px)'; }, 200);
+            }
+        }
+
+        function checkBalanceMsg() {
+            alert("Your current balance is: $" + balance.toFixed(2));
+        }
+
+        function handleWithdraw() {
+            // Using built-in browser prompt for simplicity in this demo
+            let amountStr = prompt("Enter amount to withdraw:");
+            if(amountStr === null) return; // User cancelled
+
+            let amount = parseFloat(amountStr);
+
+            if (isNaN(amount) || amount <= 0) {
+                alert("Please enter a valid positive number.");
+            } else if (amount > balance) {
+                alert("Insufficient Funds! You only have $" + balance.toFixed(2));
+            } else {
+                balance -= amount;
+                updateBalanceUI();
+                alert("Withdrawal successful! Please take your cash.");
+            }
+        }
+
+        function handleDeposit() {
+            let amountStr = prompt("Enter amount to deposit:");
+            if(amountStr === null) return;
+
+            let amount = parseFloat(amountStr);
+
+            if (isNaN(amount) || amount <= 0) {
+                alert("Please enter a valid positive number.");
+            } else {
+                balance += amount;
+                updateBalanceUI();
+                alert("Deposit successful! New balance calculated.");
+            }
+        }
+
+        function logout() {
+            if(confirm("Are you sure you want to exit?")) {
+                showLogin();
+            }
+        }
+
+        // initialize balance on load
+        updateBalanceUI();
+    </script>
+</body>
+</html>
